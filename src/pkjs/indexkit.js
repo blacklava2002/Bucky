@@ -34,10 +34,12 @@ function sentence(text) {
 var LEAD = new RegExp('^(?:(?:ok|okay|hey|hi|' + brand.wake + '|please|can you|could you|would you|will you)[,\\s]+)*', 'i');
 
 // "take a note ...", "note to self ...", "jot down ..." -> { text } or null.
+// Dictation often puts a period after the trigger ("New note. Buy milk."), so a period
+// counts like a comma or colon there.
 function note(text) {
   var t = clean(text).replace(LEAD, '');
-  var m = /^(?:(?:take|make|save|add|write|create|leave)\s+(?:a\s+|me\s+a\s+|myself\s+a\s+)?(?:quick\s+|new\s+)?note|new note|note to self|note)\s*(?:that|saying|to say|of|:|,|-)?\s+(.+)$/i.exec(t) ||
-    /^(?:jot|write)\s+(?:this\s+|that\s+)?down\s*(?:that|:|,)?\s+(.+)$/i.exec(t);
+  var m = /^(?:(?:take|make|save|add|write|create|leave)\s+(?:a\s+|me\s+a\s+|myself\s+a\s+)?(?:quick\s+|new\s+)?note|new note|note to self|note)\s*(?:(?:that|saying|to say|of)\s*)?[.:,\-]?\s+(.+)$/i.exec(t) ||
+    /^(?:jot|write)\s+(?:this\s+|that\s+)?down\s*(?:that\s*)?[.:,\-]?\s+(.+)$/i.exec(t);
   if (!m) return null;
   var body = sentence(m[1]);
   return body ? { text: body } : null;
