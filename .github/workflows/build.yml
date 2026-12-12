@@ -106,7 +106,7 @@ jobs:
             press select; sleep 3; press select; sleep 4; shoot stopwatch
             press up; shoot stopwatch-laps
             press back; press down; shoot stopwatch-paused
-            press back; sleep 1; press down; press down; press down; shoot menu-stopwatch
+            press back; sleep 3; press down; sleep 1; press down; press down; shoot menu-stopwatch
             press select; shoot stopwatches
             pebble kill || true
             cd "$ROOT"
