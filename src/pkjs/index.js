@@ -1015,7 +1015,7 @@ Pebble.addEventListener('appmessage', function (e) {
     } else if (payload.LISTEN | 0) {
       send({ LISTEN_READY: 1 });
     } else {
-      quiet.stop();
+      quiet.release();
     }
     // A transcript can carry the end of listening with it.
     if (payload.TRANSCRIPT === undefined) return;

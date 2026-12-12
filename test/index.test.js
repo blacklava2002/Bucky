@@ -522,7 +522,7 @@ test('a failed send teaches the app nothing', async () => {
   assert.deepEqual(state.knownContacts, []);
 });
 
-test('listening: Quiet Time off in settings answers at once; on, it switches the watch settings first', async () => {
+test('listening: Quiet Time off in settings answers at once; on, it switches the watch settings first', async (t) => {
   const calls = [];
   const h = host(PLUGINS, (a) => { calls.push(a); return Promise.resolve({ ok: true }); });
   h.listeners.appmessage({ payload: { LISTEN: 1 } });
@@ -545,8 +545,14 @@ test('listening: Quiet Time off in settings answers at once; on, it switches the
     ['00000000-0000-0000-0001-000000000006', 'set_on', { instanceId: 'dndManuallyEnabled', on: true }],
     ['00000000-0000-0000-0001-000000000006', 'set_value', { instanceId: 'dndShowNotifications', value: 'Hide' }],
   ]);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   h.listeners.appmessage({ payload: { LISTEN: 0 } });
   for (let i = 0; i < 5; i++) await tick();
+  // Held a few seconds first, so a second message straight after finds it still on.
+  assert.equal(calls.length, 2);
+  t.mock.timers.tick(5000);
+  for (let i = 0; i < 5; i++) await tick();
+  t.mock.timers.reset();
   assert.deepEqual(calls.slice(2).map((c) => c.args), [
     { instanceId: 'dndManuallyEnabled', on: false },
     { instanceId: 'dndShowNotifications', value: 'Show' },
@@ -783,3 +789,4 @@ test('flip a coin is answered on the phone, never by an agent', async () => {
   assert.equal(last.RESULT_DETAIL, 'Flipped a coin.');
   assert.equal(last.COIN, last.RESULT_TEXT === 'Tails' ? 2 : 1);
 });
+

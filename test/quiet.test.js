@@ -135,3 +135,43 @@ test('a put-back the watch refuses is kept and tried again', async () => {
   assert.equal(state.show, 'Show');
   assert.ok(!h.quiet.pending());
 });
+
+test('after listening, Quiet Time is held a few seconds before it is put back', async () => {
+  const state = { manual: false, show: 'Show' };
+  const h = harness(state);
+  await started(h.quiet);
+  h.quiet.release();
+  assert.equal(state.show, 'Hide');
+  const hold = h.timers.find((t) => t.ms === quietMod.HOLD_MS);
+  assert.ok(hold);
+  h.timers.splice(h.timers.indexOf(hold), 1);
+  hold.fn();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(state.manual, false);
+  assert.equal(state.show, 'Show');
+});
+
+test('a second message started during the hold keeps Quiet Time on without touching the watch', async () => {
+  const state = { manual: false, show: 'Show' };
+  const h = harness(state);
+  await started(h.quiet);
+  h.quiet.release();
+  const before = h.calls.length;
+  await started(h.quiet);
+  assert.equal(h.calls.length, before);
+  assert.ok(!h.timers.some((t) => t.ms === quietMod.HOLD_MS));
+  assert.equal(state.show, 'Hide');
+  h.quiet.release();
+  const hold = h.timers.find((t) => t.ms === quietMod.HOLD_MS);
+  h.timers.splice(h.timers.indexOf(hold), 1);
+  hold.fn();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(state.manual, false);
+  assert.equal(state.show, 'Show');
+});
+
+test('nothing to put back: release does nothing', () => {
+  const h = harness({ manual: true, show: 'Hide' });
+  h.quiet.release();
+  assert.equal(h.timers.length, 0);
+});

@@ -17,6 +17,10 @@ var SAFETY_MS = 90 * 1000;
 // A put-back the watch didn't confirm is tried again, this often and this many times.
 var RETRY_MS = 30 * 1000;
 var RETRIES = 5;
+// After listening, Quiet Time stays on this long before it's put back, so a second message
+// started straight after the first (often while the agent's answer is on its way) finds it
+// still on instead of racing the put-back.
+var HOLD_MS = 5 * 1000;
 
 // env: read(request, done, ms), invoke(args) -> Promise, load(key), save(key, value),
 // setTimeout, clearTimeout, log.
@@ -27,6 +31,7 @@ function create(env) {
   var stopAfterStart = false;
   var stopWaiters = [];
   var safety = null;
+  var hold = null;
 
   function record() {
     var r = env.load(KEY);
@@ -100,6 +105,7 @@ function create(env) {
   // Turns Quiet Time on and its notifications off; done() when the watch should start listening.
   function start(done) {
     stopAfterStart = false;
+    if (hold) { env.clearTimeout(hold); hold = null; }
     if (restoring) { restoring.push(function () { start(done); }); return; }
     waiters.push(done);
     if (starting) return;
@@ -143,6 +149,7 @@ function create(env) {
   // until the watch confirms it, so a lost or refused change is tried again (and on the next
   // start) rather than leaving Quiet Time's notifications hidden for good.
   function stop(done) {
+    if (hold) { env.clearTimeout(hold); hold = null; }
     if (starting) { stopAfterStart = true; if (done) stopWaiters.push(done); return; }
     if (safety) { env.clearTimeout(safety); safety = null; }
     var restore = record();
@@ -169,7 +176,14 @@ function create(env) {
     });
   }
 
-  return { start: start, stop: stop, pending: function () { return !!record(); } };
+  // Listening is over: put things back after HOLD_MS, unless listening starts again first.
+  function release() {
+    if (!record() && !starting) return;
+    if (hold) env.clearTimeout(hold);
+    hold = env.setTimeout(function () { hold = null; stop(); }, HOLD_MS);
+  }
+
+  return { start: start, stop: stop, release: release, pending: function () { return !!record(); } };
 }
 
-module.exports = { create: create, WATCH_SETTINGS: WATCH_SETTINGS, MANUAL: MANUAL, SHOW: SHOW };
+module.exports = { create: create, HOLD_MS: HOLD_MS, WATCH_SETTINGS: WATCH_SETTINGS, MANUAL: MANUAL, SHOW: SHOW };

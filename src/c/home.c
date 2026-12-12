@@ -13,7 +13,7 @@
 #define CLEAR_MS 8000
 #define COIN_TEXT_H 36
 // How long to wait for the phone to turn Quiet Time on before listening anyway.
-#define QUIET_WAIT_MS 1500
+#define QUIET_WAIT_MS 5000
 
 static Window *s_window;
 static ActionBarLayer *s_action_bar;
