@@ -567,6 +567,100 @@ void home_confirm_send(int32_t request_id) {
   s_timeout_timer = app_timer_register(REQUEST_TIMEOUT_MS, prv_timeout, NULL);
 }
 
+// "Run paused at 12:34.5", "Stopwatch resumed at 0:42.1".
+static void prv_stopwatch_said(int index, const char *what, char *main, size_t size) {
+  const Stopwatch *sw = stopwatch_get(index);
+  char at[12];
+  stopwatch_format(stopwatch_elapsed(sw), true, at, sizeof(at));
+  snprintf(main, size, "%s %s at %s", sw->label, what, at);
+}
+
+// Kinds 8 to 12: start, lap, stop, resume and delete a stopwatch. label names one, or is empty.
+static void prv_handle_stopwatch(int kind, const char *label) {
+  char main[MAIN_LEN];
+  char sub[SUB_LEN] = "";
+  int index;
+  switch (kind) {
+    case 8:
+      index = stopwatch_find_named(label);
+      if (index >= 0) {
+        // Its name again: carry on with it rather than keep two.
+        if (!stopwatch_get(index)->running) {
+          stopwatch_resume(index);
+          prv_stopwatch_said(index, "resumed", main, sizeof(main));
+        } else {
+          snprintf(main, sizeof(main), "%s is already running", stopwatch_get(index)->label);
+        }
+      } else {
+        index = stopwatch_start(label);
+        if (index < 0) {
+          snprintf(main, sizeof(main), "%d stopwatches already", STOPWATCH_MAX);
+          prv_finish(false, main, "Delete one from the Stopwatch menu first.");
+          return;
+        }
+        snprintf(main, sizeof(main), "%s started", stopwatch_get(index)->label);
+      }
+      s_quick = false;
+      prv_finish(true, main, sub);
+      stopwatch_window_push(index);
+      return;
+    case 9: {
+      index = stopwatch_find(label, true);
+      if (index < 0) {
+        prv_finish(false, label && label[0] && stopwatch_find_named(label) >= 0 ? "That stopwatch is paused" : "No stopwatch running",
+                   "Say \"Start a timer\" to start one.");
+        return;
+      }
+      const Stopwatch *sw = stopwatch_get(index);
+      if (!stopwatch_lap(index)) {
+        snprintf(main, sizeof(main), "%d laps is the most", STOPWATCH_LAPS);
+        prv_finish(false, main, sw->label);
+        return;
+      }
+      char lap[12], total[12];
+      stopwatch_format(stopwatch_lap_time(sw, sw->lap_count - 1), true, lap, sizeof(lap));
+      stopwatch_format(sw->laps[sw->lap_count - 1], true, total, sizeof(total));
+      snprintf(main, sizeof(main), "Lap %d: %s", sw->lap_count, lap);
+      snprintf(sub, sizeof(sub), "%s, total %s", sw->label, total);
+      prv_finish(true, main, sub);
+      return;
+    }
+    case 10:
+      index = stopwatch_find(label, true);
+      if (index < 0 || !stopwatch_get(index)->running) {
+        prv_finish(false, "No stopwatch running", "");
+        return;
+      }
+      stopwatch_pause(index);
+      prv_stopwatch_said(index, "paused", main, sizeof(main));
+      prv_finish(true, main, sub);
+      return;
+    case 11:
+      index = stopwatch_find(label, false);
+      if (index < 0 || stopwatch_get(index)->running) {
+        prv_finish(false, "No paused stopwatch", "");
+        return;
+      }
+      stopwatch_resume(index);
+      prv_stopwatch_said(index, "resumed", main, sizeof(main));
+      prv_finish(true, main, sub);
+      return;
+    case 12:
+    default:
+      if (label && label[0]) index = stopwatch_find_named(label);
+      else index = stopwatch_count() == 1 ? 0 : -1;
+      if (index < 0) {
+        bool many = !(label && label[0]) && stopwatch_count() > 1;
+        prv_finish(false, many ? "Say which stopwatch" : "No stopwatch to delete", many ? "Or delete it from the Stopwatch menu." : "");
+        return;
+      }
+      snprintf(main, sizeof(main), "Deleted %s", stopwatch_get(index)->label);
+      stopwatch_delete(index);
+      prv_finish(true, main, sub);
+      return;
+  }
+}
+
 void home_handle_clock(int32_t request_id, int kind, int32_t value, const char *label) {
   if (!s_window || request_id != s_request_id || !s_waiting) return;
   char main[MAIN_LEN];
@@ -586,6 +680,16 @@ void home_handle_clock(int32_t request_id, int kind, int32_t value, const char *
     case 4: {
       ClockKind clock_kind = kind == 3 ? ClockKindTimer : ClockKindAlarm;
       int removed = clock_remove_labelled(clock_kind, label);
+      if (removed == 0 && clock_kind == ClockKindTimer) {
+        // "Stop the timer" with no countdown set: it means a running stopwatch.
+        int index = stopwatch_find(label, true);
+        if (index >= 0 && stopwatch_get(index)->running) {
+          stopwatch_pause(index);
+          prv_stopwatch_said(index, "paused", main, sizeof(main));
+          prv_finish(true, main, "");
+          return;
+        }
+      }
       const char *noun = clock_kind == ClockKindTimer ? "timer" : "alarm";
       if (removed == 0) snprintf(main, sizeof(main), "No %s to cancel", noun);
       else snprintf(main, sizeof(main), "Cancelled %d %s%s", removed, noun, removed == 1 ? "" : "s");
@@ -607,14 +711,22 @@ void home_handle_clock(int32_t request_id, int kind, int32_t value, const char *
       prv_finish(removed > 0, main, sub);
       return;
     }
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+      prv_handle_stopwatch(kind, label);
+      return;
     case 5:
     default:
-      // value says which list: 1 timers, 2 alarms, 3 reminders, 0 the menu with all three.
+      // value says which list: 1 timers, 2 alarms, 3 reminders, 4 stopwatches, 0 the menu with all of them.
       s_quick = false;
-      prv_finish(true, value == 1 ? "Timers" : value == 2 ? "Alarms" : value == 3 ? "Reminders" : "Alarms and timers", "");
+      prv_finish(true, value == 1 ? "Timers" : value == 2 ? "Alarms" : value == 3 ? "Reminders" : value == 4 ? "Stopwatches" : "Alarms and timers", "");
       if (value == 1) clock_list_push(ClockKindTimer);
       else if (value == 2) clock_list_push(ClockKindAlarm);
       else if (value == 3) clock_list_push(ClockKindReminder);
+      else if (value == 4) stopwatch_list_push();
       else menu_window_push();
       return;
   }

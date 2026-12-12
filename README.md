@@ -12,7 +12,7 @@ your agent instead.
 ## What Bucky does
 
 - **Home screen:** laid out like Bobby's: the time big on top, Bucky below, and an action bar.
-  Up shows example prompts, Select talks, Down opens Alarms and Timers. A short line under the
+  Up shows example prompts, Select talks, Down opens Alarms, Timers, Stopwatch and Reminders. A short line under the
   time says what Bucky is doing or what came of it, then clears.
 - **Example prompts:** Up lists a few things to say ("What's the current weather?", "Set a 5
   minute tea timer.", ...). Pick one and Bucky acts on it as if you'd said it. Edit the list
@@ -31,6 +31,10 @@ your agent instead.
   somewhere else. You get a receipt ("Sent to Claude"), not the agent's answer.
 - **Timers:** "set a timer for 10 minutes", "pasta timer for 12 minutes", "timer for an hour
   and a half", "cancel my timer", "stop the pasta timer".
+- **Stopwatches:** "start a timer" (no length) counts up; "start a timer called run" names it.
+  "Mark lap", "lap" or "split" laps the newest one, "lap run" a named one. "Stop the stopwatch",
+  "pause run" or "stop run" pauses it and keeps its laps; "resume run" carries on; "delete run".
+  They keep counting with the app closed. Up to 5, with 30 laps each.
 - **Alarms:** "set an alarm for 6:30 am", "wake me up at 7 tomorrow", "alarm at 18:45",
   "alarm in 20 minutes", "cancel my alarm".
 - **Did you mean:** "set a timer for 4:05 ..." is a time, not a length, so the watch asks: Up
@@ -45,6 +49,10 @@ your agent instead.
 - **Alarms and Timers:** Down on the home screen, or "what timers do I have" / "show my alarms".
   Timers count down live with their name under them; alarms show the time with the day and name
   under it. Select one to delete it.
+- **Stopwatch menu:** Down on the home screen, then Stopwatch, or "show my stopwatches". Each row
+  shows its running time. Open one to see the time big with the newest laps under it: Up shows
+  every lap with its total, Select marks a lap, Down pauses or carries on, and holding Select
+  deletes it.
 - **Weather:** "what's the weather", "how cold is it", "will I need an umbrella tomorrow", "weather
   on Friday", "is it going to snow this weekend", "forecast for the week". Bucky reads the weather
   provider you picked in the Pebble app (Settings, Weather: the built-in one, MET Norway, or any
@@ -130,7 +138,8 @@ your agent instead.
 - **Settings page** (in the Pebble app): pick the agent (shows whether each is signed in),
   the example prompts, transcript check before acting and how long the checks wait before sending, quick-launch listening, Quiet Time while
   listening (a notification popping up mid-sentence stops the watch's dictation, so Bucky can turn
-  Quiet Time on with its notifications hidden while you talk, then put both back), what Bucky does
+  Quiet Time on with its notifications hidden while you talk, then put both back a few seconds
+  later, so it stays on if you start talking again while an agent answers), what Bucky does
   itself, the messaging plugin, name aliases, message check, the notes and reminders plugins,
   weather provider, where alarms and timers ring, and alarm and timer vibration.
 
@@ -215,6 +224,7 @@ Platforms: basalt, chalk, diorite, emery, flint, gabbro (every Pebble with a mic
 | `src/c/home.c` | Home screen and the talk flow |
 | `src/c/clock.c` | Timers and alarms (watch wakeups, saved across restarts) |
 | `src/c/menu.c`, `src/c/lists.c` | The Down menu, and the Bobby-style Alarms, Timers and Reminders lists |
+| `src/c/stopwatch.c`, `src/c/stopwatch_ui.c` | Stopwatches and laps (saved across restarts), the Stopwatch list and screens |
 | `src/c/prompts.c` | The example prompts on Up |
 | `src/c/reply.c` | The reply screen: Bucky, a headline and a scrolling answer |
 | `src/c/suggest.c` | The "Did you mean..." screen: alarm, reminder or listen again |

@@ -5,7 +5,8 @@
 //   { kind: 'timer', seconds, label }
 //   { kind: 'alarm', time (epoch seconds), label }
 //   { kind: 'cancel_timer', label } / { kind: 'cancel_alarm', label } / { kind: 'cancel_reminder', label }
-//   { kind: 'list', which: 'timer' | 'alarm' | 'reminder' | '' }
+//   { kind: 'list', which: 'timer' | 'alarm' | 'reminder' | 'stopwatch' | '' }
+//   { kind: 'stopwatch', action: 'start' | 'lap' | 'stop' | 'resume' | 'delete', label }
 //   { kind: 'agent' }                          everything else
 //   { kind: 'unclear', reason }                 a timer/alarm ask with no usable time
 
@@ -97,7 +98,8 @@ function parseDuration(text) {
 }
 
 var LABEL_STOP = new RegExp('^(?:\\d.*|a|an|the|my|me|new|quick|set|start|create|make|add|put|please|' +
-  'can|could|would|will|you|hey|ok|okay|' + brand.wake + '|and|for|to|in|of|' +
+  'can|could|would|will|you|hey|ok|okay|' + brand.wake + '|and|for|to|in|of|on|' +
+  'stop|pause|halt|end|resume|continue|unpause|restart|lap|split|mark|delete|cancel|remove|clear|reset|' +
   'one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|' +
   'forty|forty-five|fifty|sixty|ninety|half|quarter|couple|few|' +
   'seconds?|secs?|minutes?|mins?|hours?|hrs?)$');
@@ -337,10 +339,76 @@ var LIST_WORDS = /\b(what|which|list|show|any|how much time|how long)\b/;
 // Words that mean the ask is for the agent, not the watch: "tell Claude I set an alarm".
 var DELEGATE_START = /^(tell|ask|message|send|text|email|remind|note|write|search|look up|google|research|draft|explain)\b/;
 
-function parse(text, now) {
+// Stopwatches (counting up), kept on the watch.
+var STOPWATCH_WORDS = /\bstopwatch(?:es)?\b/;
+var SW_LEAD = new RegExp('^(?:(?:ok|okay|hey|hi|' + brand.wake + '|please|can you|could you|would you|will you)\\s+)*');
+// "mark lap", "lap", "lap run", "mark a lap on the run stopwatch", "split", "take a split"
+var LAP = /^(?:(?:mark|add|take|record|log|hit|new)\s+(?:a\s+|another\s+|the\s+)?)?(lap|split)(?:\s+(?:on|for|in|of))?(?:\s+(?:the|my))?(?:\s+(.*))?$/;
+var SW_STOP = /\b(?:stop|pause|halt|end|freeze|finish)\b/;
+var SW_RESUME = /\b(?:resume|continue|unpause|restart|keep going|carry on)\b/;
+var SW_DELETE = /\b(?:cancel|delete|remove|clear|reset|get rid of|kill|dismiss)\b/;
+// A stopwatch's name with the filler and the noun taken off: "the run stopwatch" -> "Run".
+function swLabel(words) {
+  words = String(words || '').replace(/\b(?:stopwatch(?:es)?|timer|please|now|it|that|this|one)\b/g, ' ')
+    .replace(/\s+/g, ' ').trim().replace(/^(?:the|my|a)\s+/, '');
+  return words ? tidyLabel(words) : '';
+}
+
+// names: stopwatches started earlier, so "stop run" and "pause run" need no noun.
+function parseStopwatch(t, names) {
+  t = t.replace(/\bstop watch(es)?\b/g, 'stopwatch$1').replace(SW_LEAD, '');
+  var m = LAP.exec(t);
+  if (m) {
+    var rest = m[2] || '';
+    // "split the bill" is for the agent: a split needs no more words, or a stopwatch noun.
+    if (m[1] === 'split' && rest && !/\b(?:stopwatch|timer)\b/.test(rest)) return null;
+    if (rest.split(' ').length > 4) return null;
+    return { kind: 'stopwatch', action: 'lap', label: swLabel(rest) };
+  }
+  var isWatch = STOPWATCH_WORDS.test(t);
+  var isTimer = TIMER_WORDS.test(t);
+  if (isWatch) {
+    if (DELEGATE_START.test(t)) return null;
+    if (SW_DELETE.test(t)) return { kind: 'stopwatch', action: 'delete', label: extractLabel(t, 'stopwatch') };
+    if (SW_RESUME.test(t)) return { kind: 'stopwatch', action: 'resume', label: extractLabel(t, 'stopwatch') };
+    if (/^(?:stop|pause|halt|end|freeze|finish)\b/.test(t) || (SW_STOP.test(t) && !/\b(?:start|begin|new)\b/.test(t))) {
+      return { kind: 'stopwatch', action: 'stop', label: extractLabel(t, 'stopwatch') };
+    }
+    if (LIST_WORDS.test(t) && !/\b(?:start|begin|new|create|make|set)\b/.test(t)) return { kind: 'list', which: 'stopwatch' };
+    if (/\b(?:start|begin|new|create|make|set|run|go)\b/.test(t) || /^(?:a\s+)?stopwatch\b/.test(t)) {
+      return { kind: 'stopwatch', action: 'start', label: extractLabel(t, 'stopwatch') };
+    }
+    return null;
+  }
+  // A timer with no length counts up: "start a timer", "start a timer called run".
+  if (isTimer && !SW_DELETE.test(t) && !(LIST_WORDS.test(t) && !/\b(?:start|begin)\b/.test(t)) &&
+      /^(?:start|begin|run|go)\b|\b(?:start|begin)\s+(?:a|the|my|another|new)?\s*(?:\w+\s+)?timer\b/.test(t) &&
+      !parseDuration(t) && !(CLOCK_SAID.test(t) && parseClock(t))) {
+    if (/^(?:stop|pause|halt|end|freeze)\b/.test(t)) return null;
+    return { kind: 'stopwatch', action: 'start', label: extractLabel(t, 'timer') };
+  }
+  // Countdowns can't pause, so "pause the timer" and "resume the timer" mean a stopwatch.
+  if (isTimer && /^(?:pause|freeze)\b/.test(t)) return { kind: 'stopwatch', action: 'stop', label: extractLabel(t, 'timer') };
+  if (isTimer && /^(?:resume|continue|unpause|restart)\b/.test(t)) return { kind: 'stopwatch', action: 'resume', label: extractLabel(t, 'timer') };
+  // A stopwatch by its name alone: "stop run", "resume run".
+  var n = /^(stop|pause|halt|end|resume|continue|unpause|restart|delete|cancel|remove|reset)\s+(?:the\s+|my\s+)?(.{1,30})$/.exec(t);
+  if (n && names && names.length) {
+    var said = swLabel(n[2]).toLowerCase();
+    for (var i = 0; i < names.length; i++) {
+      if (String(names[i]).toLowerCase() !== said) continue;
+      var action = /^(?:resume|continue|unpause|restart)$/.test(n[1]) ? 'resume' : /^(?:delete|cancel|remove|reset)$/.test(n[1]) ? 'delete' : 'stop';
+      return { kind: 'stopwatch', action: action, label: names[i] };
+    }
+  }
+  return null;
+}
+
+function parse(text, now, stopwatchNames) {
   now = now || new Date();
   var t = normalize(text);
   if (!t) return { kind: 'agent' };
+  var sw = parseStopwatch(t, stopwatchNames);
+  if (sw) return sw;
   var isTimer = TIMER_WORDS.test(t);
   var isAlarm = ALARM_WORDS.test(t);
   // "What reminders do I have", "cancel the dentist reminder": the watch's own reminders.
@@ -448,6 +516,7 @@ function aliasesFor(name) {
 
 module.exports = {
   parse: parse,
+  swLabel: swLabel,
   pickAgent: pickAgent,
   parseDuration: parseDuration,
   parseClock: parseClock,

@@ -199,6 +199,31 @@
         },
         {
           "type": "bitmap",
+          "name": "MENU_STOPWATCH",
+          "file": "images/menu_stopwatch.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ACTION_LAP",
+          "file": "images/action_lap.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ACTION_PAUSE",
+          "file": "images/action_pause.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ACTION_PLAY",
+          "file": "images/action_play.png"
+        },
+        {
+          "type": "bitmap",
+          "name": "ACTION_LAPS",
+          "file": "images/action_laps.png"
+        },
+        {
+          "type": "bitmap",
           "name": "COIN_HEADS",
           "file": "images/coin_heads.png"
         },

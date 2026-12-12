@@ -34,6 +34,7 @@ var STORE = { agent: 'agent', confirm: 'confirm', quickTalk: 'quickTalk', pins: 
   features: 'features', aliases: 'aliases', messenger: 'messenger', checkMessages: 'checkMessages',
   vibeAlarm: 'vibeAlarm', vibeTimer: 'vibeTimer', clockOn: 'clockOn',
   notePlugin: 'notePlugin', reminderPlugin: 'reminderPlugin', listPlugin: 'listPlugin', knownContacts: 'knownContacts',
+  stopwatchNames: 'stopwatchNames',
   chatNames: 'chatNames', quietListen: 'quietListen',
   bgColor: 'bgColor', clockColor: 'clockColor', autoSend: 'autoSend' };
 // What the app does itself. Turn one off in settings and those words go to the agent instead.
@@ -59,7 +60,11 @@ var DEFAULT_PROMPTS = [
 var PROMPTS_MAX = 10;
 var PROMPT_MAX_LEN = 60;
 var CLOCK = { timer: 1, alarm: 2, cancel_timer: 3, cancel_alarm: 4, list: 5, reminder: 6, cancel_reminder: 7 };
-var LIST_WHICH = { timer: 1, alarm: 2, reminder: 3 };  // which list the watch opens; 0 is the menu
+// Stopwatches run on the watch; these say what to do with one (CLOCK_LABEL names it).
+var STOPWATCH = { start: 8, lap: 9, stop: 10, resume: 11, delete: 12 };
+// Names of stopwatches started by voice, so "stop run" works without saying "stopwatch".
+var STOPWATCH_NAMES_MAX = 10;
+var LIST_WHICH = { timer: 1, alarm: 2, reminder: 3, stopwatch: 4 };  // which list the watch opens; 0 is the menu
 // The reminder setting's value for the app's own reminders, which ring on the watch.
 var ON_WATCH = 'watch';
 var WATCH_REMINDER_LEN = 63;
@@ -477,8 +482,16 @@ function clockOnPhone(action) {
 
 // Timers and alarms on the watch (or the phone), or else the agent.
 function handleRest(text, requestId, agents) {
-  var parsed = intent.parse(text, new Date());
+  var parsed = intent.parse(text, new Date(), load(STORE.stopwatchNames, []));
   switch (parsed.kind) {
+    case 'stopwatch':
+      if (parsed.action === 'start' && parsed.label) {
+        var names = (load(STORE.stopwatchNames, []) || []).filter(function (n) { return String(n).toLowerCase() !== parsed.label.toLowerCase(); });
+        names.unshift(parsed.label);
+        save(STORE.stopwatchNames, names.slice(0, STOPWATCH_NAMES_MAX));
+      }
+      send({ REQ_ID: requestId, CLOCK_KIND: STOPWATCH[parsed.action], CLOCK_TIME: 0, CLOCK_LABEL: parsed.label || '' });
+      return;
     case 'timer':
       if (clockOnPhone('set_timer')) {
         var length = indexkit.duration(parsed.seconds);

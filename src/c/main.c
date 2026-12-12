@@ -268,6 +268,7 @@ static void prv_init(void) {
   theme_init();
   prompts_init();
   clock_init();
+  stopwatch_init();
   wakeup_service_subscribe(prv_wakeup);
   app_message_register_inbox_received(prv_inbox);
   // The outbox carries the whole timer, alarm and reminder list for the timeline pins.

@@ -2,6 +2,7 @@
 #pragma once
 #include <pebble.h>
 #include "clock.h"
+#include "stopwatch.h"
 #include "brand.h"
 
 #define AGENT_NAME_LEN 24
@@ -54,10 +55,13 @@ void home_talk(void);
 // The phone has turned Quiet Time on: start listening.
 void home_quiet_ready(void);
 
-// The Down menu: Alarms, Timers and Reminders (menu.c).
+// The Down menu: Alarms, Timers, Stopwatch and Reminders (menu.c).
 void menu_window_push(void);
 // One list: timers, alarms or reminders (lists.c).
 void clock_list_push(ClockKind kind);
+// The Stopwatch list, and one stopwatch's screen (stopwatch_ui.c).
+void stopwatch_list_push(void);
+void stopwatch_window_push(int index);
 
 // Example prompts on the Up button (prompts.c).
 #define PROMPTS_MAX 10

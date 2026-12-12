@@ -790,3 +790,16 @@ test('flip a coin is answered on the phone, never by an agent', async () => {
   assert.equal(last.COIN, last.RESULT_TEXT === 'Tails' ? 2 : 1);
 });
 
+test('stopwatch asks go to the watch, and a named one can be stopped by its name alone', async () => {
+  let called = false;
+  const h = host(PLUGINS, () => { called = true; return Promise.resolve({ ok: true }); });
+  const say = async (words, id) => { h.listeners.appmessage({ payload: { TRANSCRIPT: words, REQ_ID: id } }); await tick(); return h.sent.pop(); };
+  assert.deepEqual(await say('Start a timer', 1), { REQ_ID: 1, CLOCK_KIND: 8, CLOCK_TIME: 0, CLOCK_LABEL: '' });
+  assert.deepEqual(await say('Start a timer called run', 2), { REQ_ID: 2, CLOCK_KIND: 8, CLOCK_TIME: 0, CLOCK_LABEL: 'Run' });
+  assert.deepEqual(await say('Mark lap', 3), { REQ_ID: 3, CLOCK_KIND: 9, CLOCK_TIME: 0, CLOCK_LABEL: '' });
+  assert.deepEqual(await say('Stop run', 4), { REQ_ID: 4, CLOCK_KIND: 10, CLOCK_TIME: 0, CLOCK_LABEL: 'Run' });
+  assert.deepEqual(await say('Resume run', 5), { REQ_ID: 5, CLOCK_KIND: 11, CLOCK_TIME: 0, CLOCK_LABEL: 'Run' });
+  assert.deepEqual(await say('Delete the run stopwatch', 6), { REQ_ID: 6, CLOCK_KIND: 12, CLOCK_TIME: 0, CLOCK_LABEL: 'Run' });
+  assert.deepEqual(await say('Show my stopwatches', 7), { REQ_ID: 7, CLOCK_KIND: 5, CLOCK_TIME: 4, CLOCK_LABEL: '' });
+  assert.equal(called, false);
+});

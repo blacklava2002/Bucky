@@ -55,6 +55,8 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-2.0-0 libpixman-1-0 libfdt1 libglib2.0-0 > /dev/null
           export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
           mkdir -p shots
+          # A dropped emulator connection mustn't lose the shots already taken.
+          set +e
           # A throwaway copy with a fake weather reading and messaging plugin, so the reply and send screens can be shown.
           ROOT=$PWD; DEMO=$(mktemp -d); cp -r . "$DEMO"; cat .github/emulator/demo-weather.js .github/emulator/demo-plugins.js >> "$DEMO/src/pkjs/index.js"
           # "Confirm transcription" on, so a dictated line stops on the check screen.
@@ -97,6 +99,15 @@ jobs:
               (timeout 40 pebble transcribe "Flip a coin" $E > /dev/null 2>&1 &)
               sleep 4; press select; sleep 7; press select; sleep 2; shoot coin-$SIDE
             done
+            # A stopwatch started by voice, two laps, its laps, paused, then the menu and the list.
+            pkill -f "pebble transcribe" || true; sleep 2
+            (timeout 40 pebble transcribe "Start a timer called run" $E > /dev/null 2>&1 &)
+            sleep 4; press select; sleep 7; press select; sleep 4
+            press select; sleep 3; press select; sleep 4; shoot stopwatch
+            press up; shoot stopwatch-laps
+            press back; press down; shoot stopwatch-paused
+            press back; sleep 1; press down; press down; press down; shoot menu-stopwatch
+            press select; shoot stopwatches
             pebble kill || true
             cd "$ROOT"
           done

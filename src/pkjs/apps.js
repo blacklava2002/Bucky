@@ -28,7 +28,7 @@ function ask(text) {
   var verb = m[1];
   var strict = verb === 'launch';
   // Clock words belong to timers and alarms, whatever the verb.
-  if (/\b(?:timer|alarm|countdown)s?\b/.test(name) && !/\bapp\b/.test(t)) return null;
+  if (/\b(?:timer|alarm|countdown|stop ?watch(?:e)?)s?\b/.test(name) && !/\bapp\b/.test(t)) return null;
   // "open the garage door", "show me the weather": long phrases are for others.
   if (name.split(' ').length > 4) return null;
   return { name: name, strict: strict };
