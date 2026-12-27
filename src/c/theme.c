@@ -70,3 +70,15 @@ GColor theme_accent(void) {
 #endif
   return theme_text();
 }
+
+// Space kept between the text and the curve of a round screen.
+#define TEXT_FLOW_INSET 6
+
+void text_flow(TextLayer *layer) {
+#if defined(PBL_ROUND)
+  if (layer) text_layer_enable_screen_text_flow_and_paging(layer, TEXT_FLOW_INSET);
+#else
+  (void)layer;
+#endif
+}
+

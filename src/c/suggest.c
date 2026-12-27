@@ -112,6 +112,13 @@ static void prv_load(Window *window) {
   if (label_h < 0) label_h = 0;
   s_label = prv_text(root, GRect(left, label_y, width, label_h), s_label_text, label_font, theme_text(), align);
   text_layer_set_overflow_mode(s_label, GTextOverflowModeTrailingEllipsis);
+#if defined(PBL_ROUND)
+  // Round screens: the headline and the words follow the curve.
+  layer_set_frame(text_layer_get_layer(s_head), GRect(0, top_y, width + left, head_h));
+  text_flow(s_head);
+  layer_set_frame(text_layer_get_layer(s_label), GRect(0, label_y, width + left, label_h));
+  text_flow(s_label);
+#endif
 
   s_icon_alarm = gbitmap_create_with_resource(RESOURCE_ID_ACTION_ALARM);
   s_icon_talk = gbitmap_create_with_resource(RESOURCE_ID_ACTION_TALK);

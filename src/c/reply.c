@@ -227,6 +227,25 @@ static void prv_load(Window *window) {
   if (content_h < bounds.size.h) content_h = bounds.size.h;
   scroll_layer_set_content_size(s_scroll, GSize(width, content_h));
   layer_add_child(root, scroll_layer_get_layer(s_scroll));
+#if defined(PBL_ROUND)
+  // Round screens: the words follow the curve instead of being cut off at the sides. The
+  // layers span the whole width (the flow keeps them off the edge), and each is measured again,
+  // since narrower lines near the top and bottom take more of them.
+  if (stacked) {
+    layer_set_frame(text_layer_get_layer(s_headline), GRect(0, head_box.origin.y, width, head_box.size.h + 40));
+    text_flow(s_headline);
+    head_box.size.h = text_layer_get_content_size(s_headline).h + (check ? 2 : 6);
+    layer_set_frame(text_layer_get_layer(s_headline), GRect(0, head_box.origin.y, width, head_box.size.h));
+    body_box.origin.y = head_box.origin.y + head_box.size.h + 2;
+  }
+  layer_set_frame(text_layer_get_layer(s_body), GRect(0, body_box.origin.y, width, 2000));
+  text_flow(s_body);
+  body_box.size.h = text_layer_get_content_size(s_body).h + 8;
+  layer_set_frame(text_layer_get_layer(s_body), GRect(0, body_box.origin.y, width, body_box.size.h));
+  content_h = body_box.origin.y + body_box.size.h + 30 + (s_check ? COUNT_H : 0);
+  if (content_h < bounds.size.h) content_h = bounds.size.h;
+  scroll_layer_set_content_size(s_scroll, GSize(width, content_h));
+#endif
 
   if (s_check) {
     int count_y = bounds.size.h - COUNT_H - PBL_IF_ROUND_ELSE(12, 0);

@@ -402,6 +402,7 @@ static void prv_list_load(Window *window) {
   text_layer_set_text_color(s_list_empty, theme_text());
   text_layer_set_text(s_list_empty, "No stopwatches. Say \"Start a timer\".");
   layer_add_child(root, text_layer_get_layer(s_list_empty));
+  text_flow(s_list_empty);
 
   s_list_status = status_bar_layer_create();
   layer_add_child(root, status_bar_layer_get_layer(s_list_status));

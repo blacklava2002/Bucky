@@ -203,6 +203,7 @@ static void prv_load(Window *window) {
   text_layer_set_text_color(s_empty, theme_text());
   text_layer_set_text(s_empty, s_empty_text);
   layer_add_child(root, text_layer_get_layer(s_empty));
+  text_flow(s_empty);
 
   s_status = status_bar_layer_create();
   layer_add_child(root, status_bar_layer_get_layer(s_status));

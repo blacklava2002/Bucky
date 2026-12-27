@@ -162,6 +162,7 @@ static void prv_load(Window *window) {
   int title_h = s_item.kind == ClockKindReminder ? 40 : 22;
   s_title = prv_text(root, GRect(left + 2, y - 2, width - 4, title_h), FONT_KEY_GOTHIC_18_BOLD, s_title_text);
   s_count = prv_text(root, GRect(left + 2, y + title_h - 6, width - 4, 30), FONT_KEY_GOTHIC_24_BOLD, s_count_text);
+  text_flow(s_title);
 
   prv_update_count();
   tick_timer_service_subscribe(SECOND_UNIT, prv_tick);

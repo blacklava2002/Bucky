@@ -28,6 +28,11 @@ GColor theme_bg(void);
 GColor theme_text(void);
 GColor theme_clock(void);
 GColor theme_accent(void);
+// On round screens, lets a text layer's lines follow the curve: each line is as wide as the
+// circle allows at its height, so nothing is cut off at the sides. The layer must already be
+// in the window. Inside a ScrollLayer it also keeps lines from being split between pages.
+// Does nothing on rectangular screens.
+void text_flow(TextLayer *layer);
 
 // Phone link (main.c).
 bool comm_send_transcript(const char *text, int32_t request_id, bool done_listening);
