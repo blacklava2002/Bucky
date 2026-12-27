@@ -50,7 +50,7 @@ jobs:
       - name: Screenshots
         if: github.ref != 'refs/heads/main'
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq libsdl2-2.0-0 libpixman-1-0 libfdt1 libglib2.0-0 > /dev/null
           export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
@@ -64,7 +64,7 @@ jobs:
           # The demo's coin lands heads, then tails, so both screens get a shot.
           echo "(function () { var c = require('./coin'), n = 0; c.flip = function () { return n++ % 2 ? 'Tails' : 'Heads'; }; })();" >> "$DEMO/src/pkjs/index.js"
           (cd "$DEMO" && pebble build > /dev/null) || DEMO=$ROOT
-          for P in emery basalt chalk; do
+          for P in emery basalt chalk gabbro; do
             E="--emulator $P"
             press() { pebble emu-button click "$@" $E; sleep 1.5; }
             shoot() { pebble screenshot $E --no-open "$ROOT/shots/$P-$1.png" || true; }
